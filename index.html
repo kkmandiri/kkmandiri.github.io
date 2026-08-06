@@ -1,1 +1,375 @@
-﻿<!DOCTYPE html><html><head><meta charset="utf-8"><title>test</title></head><body><h1>Pages test</h1></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Request Makan Siang Proyek</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Export Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            500: '#059669',
+                            600: '#059669',
+                            700: '#047857'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        .fade-in {
+            animation: fadeIn .35s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .modal-enter {
+            animation: modalEnter .25s ease-out;
+        }
+        @keyframes modalEnter {
+            from { opacity: 0; transform: scale(.96); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+        .toast-enter {
+            animation: toastEnter .3s ease-out;
+        }
+        @keyframes toastEnter {
+            from { opacity: 0; transform: translateX(120%); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        .toast-hide {
+            opacity: 0;
+            transform: translateX(120%);
+            transition: all .3s ease-in;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen pb-20 md:pb-0">
+
+    <!-- Banner Error Global (ditampilkan JS bila ada masalah) -->
+    <div id="appError" class="hidden fixed inset-x-0 top-0 z-[100] bg-red-600 text-white text-sm font-semibold px-4 py-3 text-center shadow-lg"></div>
+
+    <!-- ===== HEADER NAVIGATION ===== -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-emerald-600 rounded-xl">
+                    <i class="fa-solid fa-utensils text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide leading-none">MealRequest Pro</h1>
+                    <p class="text-xs text-slate-400 mt-1 hidden sm:block">Sistem Request Makan Siang Harian Proyek</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex space-x-2">
+                <button id="nav-form" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white transition">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i> Form Input
+                </button>
+                <button id="nav-data" class="px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-800 text-slate-300 transition">
+                    <i class="fa-solid fa-table-list mr-1"></i> Request Makan Siang
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+
+        <!-- ===== SECTION 1: FORM INPUT ===== -->
+        <section id="section-form" class="max-w-2xl mx-auto">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-slate-100 fade-in">
+                <h2 class="text-2xl font-bold text-slate-900 mb-1 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-list text-emerald-600"></i> Form Pengajuan Makan Siang
+                </h2>
+                <p class="text-sm text-slate-500 mb-6">Lengkapi data di bawah ini untuk mengirim request makan siang tim Anda.</p>
+
+                <form id="lunchForm" class="space-y-5">
+                    <div>
+                        <label for="team_name" class="block text-sm font-semibold text-slate-700 mb-1">Nama Tim <span class="text-red-500">*</span></label>
+                        <select id="team_name" required class="team-select w-full rounded-lg border border-slate-300 p-3 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="">-- Pilih Tim --</option>
+                            <option value="HSE">HSE</option>
+                            <option value="QC">QC</option>
+                            <option value="CONSTRUCTIONS">CONSTRUCTIONS</option>
+                            <option value="WELDER">WELDER</option>
+                            <option value="ELECTRICAL">ELECTRICAL</option>
+                            <option value="PIPING/FITTER">PIPING/FITTER</option>
+                            <option value="HYDROTEST">HYDROTEST</option>
+                            <option value="SCAFFOLDING">SCAFFOLDING</option>
+                            <option value="HDPE">HDPE</option>
+                            <option value="OPERATOR TMC">OPERATOR TMC</option>
+                            <option value="OPERATOR EXCAVATOR">OPERATOR EXCAVATOR</option>
+                            <option value="MILLWRIGHT/MECANICAL">MILLWRIGHT/MECANICAL</option>
+                            <option value="MEKANIK">MEKANIK</option>
+                            <option value="PAINTING">PAINTING</option>
+                            <option value="SUPERINTENDENT">SUPERINTENDENT</option>
+                            <option value="MANAGER CONSTRUCTIONS">MANAGER CONSTRUCTIONS</option>
+                            <option value="HR/GA">HR/GA</option>
+                            <option value="ENGINEER">ENGINEER</option>
+                            <option value="SPARE">SPARE</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="supervisor" class="block text-sm font-semibold text-slate-700 mb-1">Supervisor <span class="text-red-500">*</span></label>
+                            <input type="text" id="supervisor" required maxlength="100" placeholder="Nama Supervisor" class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="foreman" class="block text-sm font-semibold text-slate-700 mb-1">Foreman <span class="text-red-500">*</span></label>
+                            <input type="text" id="foreman" required maxlength="100" placeholder="Nama Foreman" class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member_count" class="block text-sm font-semibold text-slate-700 mb-1">Jumlah Anggota <span class="text-red-500">*</span></label>
+                            <input type="number" id="member_count" min="1" max="500" required placeholder="0" class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="work_area" class="block text-sm font-semibold text-slate-700 mb-1">Area Kerja <span class="text-red-500">*</span></label>
+                            <select id="work_area" required class="area-select w-full rounded-lg border border-slate-300 p-3 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                <option value="">-- Pilih Area Kerja --</option>
+                                <option value="OPS CAMP">OPS CAMP</option>
+                                <option value="PAD 1">PAD 1</option>
+                                <option value="PAD 2">PAD 2</option>
+                                <option value="SATELLITE OFFICE">SATELLITE OFFICE</option>
+                                <option value="STOCK FILE">STOCK FILE</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="total_lunch" class="block text-sm font-semibold text-slate-700">Total Makan Siang (Porsi) <span class="text-red-500">*</span></label>
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer select-none">
+                                <input type="checkbox" id="syncLunch" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                Auto = Jumlah Anggota
+                            </label>
+                        </div>
+                        <input type="number" id="total_lunch" min="1" max="500" required placeholder="0" class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-lg shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> Submit Request
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===== SECTION 2: REQUEST MAKAN SIANG (TABLE & ARCHIVE) ===== -->
+        <section id="section-data" class="hidden space-y-6">
+
+            <!-- Filter & Controls Toolbar -->
+            <div class="bg-white p-5 rounded-2xl shadow-md border border-slate-100 flex flex-col lg:flex-row justify-between items-center gap-4 fade-in">
+                <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    <i class="fa-regular fa-calendar-days text-emerald-600 text-xl"></i>
+                    <label class="font-semibold text-slate-700">Pilih Tanggal Data:</label>
+                    <input type="date" id="filterDate" class="border rounded-lg p-2.5 border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div class="flex flex-wrap gap-2 w-full lg:w-auto lg:justify-end">
+                    <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                    <button onclick="exportToPDF()" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-pdf"></i> Export PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold uppercase">Total Porsi Requested</p>
+                        <h3 id="statTotalPortions" class="text-2xl font-black text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="p-3 bg-emerald-50 rounded-lg text-emerald-600"><i class="fa-solid fa-box text-xl"></i></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold uppercase">Total Tim</p>
+                        <h3 id="statTotalTeams" class="text-2xl font-black text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="p-3 bg-blue-50 rounded-lg text-blue-600"><i class="fa-solid fa-users text-xl"></i></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold uppercase">Total Anggota</p>
+                        <h3 id="statTotalMembers" class="text-2xl font-black text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="p-3 bg-indigo-50 rounded-lg text-indigo-600"><i class="fa-solid fa-user-group text-xl"></i></div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden fade-in">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[900px]">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs font-semibold tracking-wider uppercase">
+                                <th class="p-4">Waktu Submit</th>
+                                <th class="p-4">Nama Tim</th>
+                                <th class="p-4">Supervisor</th>
+                                <th class="p-4">Foreman</th>
+                                <th class="p-4 text-center">Anggota</th>
+                                <th class="p-4">Area</th>
+                                <th class="p-4 text-center">Makan Siang</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Data Dynamic Rows Rendered Here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== MOBILE BOTTOM NAVIGATION ===== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-2xl z-50">
+        <div class="grid grid-cols-2">
+            <button id="mnav-form" class="py-3 flex flex-col items-center gap-1 text-xs font-semibold text-emerald-600 border-b-2 border-emerald-600">
+                <i class="fa-solid fa-pen-to-square text-lg"></i> Form Input
+            </button>
+            <button id="mnav-data" class="py-3 flex flex-col items-center gap-1 text-xs font-semibold text-slate-400">
+                <i class="fa-solid fa-table-list text-lg"></i> Data
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===== MODAL EDIT ===== -->
+    <div id="editModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeEditModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto modal-enter">
+            <div class="flex justify-between items-center px-6 py-5 border-b border-slate-100 sticky top-0 bg-white rounded-t-2xl">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Edit Request Makan Siang
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+            </div>
+            <form id="editForm" class="p-6 space-y-4">
+                <div>
+                    <label for="edit_team_name" class="block text-sm font-semibold text-slate-700 mb-1">Nama Tim</label>
+                    <select id="edit_team_name" required class="team-select w-full rounded-lg border border-slate-300 p-3 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <option value="">-- Pilih Tim --</option>
+                        <option value="HSE">HSE</option>
+                        <option value="QC">QC</option>
+                        <option value="CONSTRUCTIONS">CONSTRUCTIONS</option>
+                        <option value="WELDER">WELDER</option>
+                        <option value="ELECTRICAL">ELECTRICAL</option>
+                        <option value="PIPING/FITTER">PIPING/FITTER</option>
+                        <option value="HYDROTEST">HYDROTEST</option>
+                        <option value="SCAFFOLDING">SCAFFOLDING</option>
+                        <option value="HDPE">HDPE</option>
+                        <option value="OPERATOR TMC">OPERATOR TMC</option>
+                        <option value="OPERATOR EXCAVATOR">OPERATOR EXCAVATOR</option>
+                        <option value="MILLWRIGHT/MECANICAL">MILLWRIGHT/MECANICAL</option>
+                        <option value="MEKANIK">MEKANIK</option>
+                        <option value="PAINTING">PAINTING</option>
+                        <option value="SUPERINTENDENT">SUPERINTENDENT</option>
+                        <option value="MANAGER CONSTRUCTIONS">MANAGER CONSTRUCTIONS</option>
+                        <option value="HR/GA">HR/GA</option>
+                        <option value="ENGINEER">ENGINEER</option>
+                        <option value="SPARE">SPARE</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit_supervisor" class="block text-sm font-semibold text-slate-700 mb-1">Supervisor</label>
+                        <input type="text" id="edit_supervisor" required maxlength="100" class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="edit_foreman" class="block text-sm font-semibold text-slate-700 mb-1">Foreman</label>
+                        <input type="text" id="edit_foreman" required maxlength="100" class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit_member_count" class="block text-sm font-semibold text-slate-700 mb-1">Jumlah Anggota</label>
+                        <input type="number" id="edit_member_count" min="1" max="500" required class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="edit_work_area" class="block text-sm font-semibold text-slate-700 mb-1">Area Kerja</label>
+                        <select id="edit_work_area" required class="area-select w-full rounded-lg border border-slate-300 p-3 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="">-- Pilih Area --</option>
+                            <option value="OPS CAMP">OPS CAMP</option>
+                            <option value="PAD 1">PAD 1</option>
+                            <option value="PAD 2">PAD 2</option>
+                            <option value="SATELLITE OFFICE">SATELLITE OFFICE</option>
+                            <option value="STOCK FILE">STOCK FILE</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="edit_total_lunch" class="block text-sm font-semibold text-slate-700 mb-1">Total Makan Siang (Porsi)</label>
+                    <input type="number" id="edit_total_lunch" min="1" max="500" required class="w-full rounded-lg border border-slate-300 p-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-lg transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="editSubmitBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DELETE CONFIRMATION ===== -->
+    <div id="deleteModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm text-center p-8 modal-enter">
+            <div class="w-16 h-16 mx-auto bg-red-50 rounded-full flex items-center justify-center mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Hapus Data?</h3>
+            <p id="deleteModalText" class="text-sm text-slate-500 mb-6">Data request yang dihapus tidak dapat dikembalikan.</p>
+            <div class="flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-lg transition">Batal</button>
+                <button id="deleteConfirmBtn" onclick="confirmDeleteRequest()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-lg shadow-md transition">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
