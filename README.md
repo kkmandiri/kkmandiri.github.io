@@ -97,3 +97,5 @@ npx serve .
 ## Deployment
 
 Situs di-deploy otomatis melalui GitHub Actions workflow (.github/workflows/pages.yml).
+
+Dideploy dari branch main (legacy) dengan .nojekyll untuk menonaktifkan Jekyll.
