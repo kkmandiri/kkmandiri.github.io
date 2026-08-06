@@ -163,7 +163,7 @@ async function handleFormSubmit(e) {
     const totalLunch = parseInt(document.getElementById('total_lunch').value, 10);
 
     // Validasi client-side tambahan
-    if (!teamName || !supervisor || !foreman || !workArea) {
+    if (!teamName || !workArea) {
         toast.fire({ icon: 'warning', title: 'Mohon lengkapi semua field yang wajib diisi!' });
         return;
     }

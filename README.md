@@ -34,12 +34,16 @@ CREATE TABLE lunch_requests (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     request_date DATE DEFAULT CURRENT_DATE NOT NULL,
     team_name VARCHAR(100) NOT NULL,
-    supervisor VARCHAR(100) NOT NULL,
-    foreman VARCHAR(100) NOT NULL,
+    supervisor VARCHAR(100),
+    foreman VARCHAR(100),
     member_count INT NOT NULL CHECK (member_count > 0),
     work_area VARCHAR(100) NOT NULL,
     total_lunch INT NOT NULL CHECK (total_lunch > 0)
 );
+
+-- Jika tabel sudah pernah dibuat (versi lama), jalankan perintah ini agar kolom optional:
+-- ALTER TABLE lunch_requests ALTER COLUMN supervisor DROP NOT NULL;
+-- ALTER TABLE lunch_requests ALTER COLUMN foreman DROP NOT NULL;
 
 -- Index for Fast Daily Query Filtering
 CREATE INDEX idx_lunch_requests_date ON lunch_requests(request_date);
