@@ -93,3 +93,7 @@ npx serve .
 | Export Excel | SheetJS (`xlsx`) |
 | Export PDF | jsPDF + jspdf-autotable |
 | Notifikasi | SweetAlert2 |
+
+## Deployment
+
+Situs di-deploy otomatis melalui GitHub Actions workflow (.github/workflows/pages.yml).
